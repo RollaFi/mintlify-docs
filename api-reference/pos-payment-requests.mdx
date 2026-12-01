@@ -1,0 +1,270 @@
+---
+title: 'POS Payment Requests'
+description: 'Send an amount to one of your POS terminals for the customer to pay'
+---
+
+## Overview
+
+A POS payment request sends an amount from your system to one of your POS terminals. The terminal shows the amount, the customer inserts or taps their card, and you are told the outcome. Nobody types the amount on the terminal.
+
+A request waits on the terminal for **5 minutes**. It then ends in exactly one of three ways:
+
+| Status    | What happened                                           | Webhook                       |
+| --------- | ------------------------------------------------------- | ----------------------------- |
+| `paid`    | The customer paid                                       | `payment.success`             |
+| `failed`  | The card was declined or the payment was cancelled      | `pos.payment_request.failed`  |
+| `expired` | Nobody paid within 5 minutes                            | `pos.payment_request.expired` |
+
+A paid request is an ordinary POS payment: it is credited, settled and reported like any payment taken on the terminal. Its `payment.success` webhook carries your request's reference in `metadata.pos.requestReference`, so each request ends in a single webhook.
+
+<Note>
+  Available to businesses with POS enabled. Requests from other businesses return `403` with code `POS_NOT_ENABLED`.
+</Note>
+
+### Authentication
+
+All endpoints require your **secret key**.
+
+```
+Authorization: Bearer sk_live_your_secret_key
+```
+
+### Test mode
+
+Test keys never reach a terminal, and any `terminal_id` is accepted. A test request is marked `paid` about 5 seconds after you send it, a test transaction is recorded, and its `payment.success` webhook is sent to your test webhook URL.
+
+## Create a Payment Request
+
+<Card title="POST /pos/payment-requests" icon="cash-register">
+  Send an amount to one of your terminals
+</Card>
+
+Returns `201` with the request in `pending` status as soon as the terminal has it.
+
+The terminal must be assigned to your business and in use. A terminal takes one request at a time: while one is `pending`, another to the same terminal is refused with `409`.
+
+### Request Body
+
+<ParamField body="terminal_id" type="string" required>
+  The terminal's ID, as shown in your dashboard under POS (for example `20587FCP`)
+</ParamField>
+
+<ParamField body="amount" type="number" required>
+  Amount in naira, with at most two decimal places
+</ParamField>
+
+<ParamField body="reference" type="string" required>
+  Your own reference for this request (max 100 characters: letters, digits, `_` `.` `:` `-`). Must be unique across your payment requests.
+</ParamField>
+
+<ParamField body="metadata" type="object">
+  Any key-value data you want stored with the request (max 4,000 characters)
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.rollapay.com/pos/payment-requests" \
+  -H "Authorization: Bearer sk_live_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "terminal_id": "20587FCP",
+    "amount": 3500,
+    "reference": "order-1042"
+  }'
+```
+
+```javascript Node.js
+const response = await fetch('https://api.rollapay.com/pos/payment-requests', {
+  method: 'POST',
+  headers: {
+    'Authorization': 'Bearer sk_live_your_secret_key',
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({
+    terminal_id: '20587FCP',
+    amount: 3500,
+    reference: 'order-1042',
+  }),
+});
+const { data } = await response.json();
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201 Created
+{
+  "success": true,
+  "message": "Payment request sent to the terminal",
+  "data": {
+    "reference": "order-1042",
+    "terminal_id": "20587FCP",
+    "amount": 3500,
+    "currency": "NGN",
+    "status": "pending",
+    "failure_reason": null,
+    "transaction_reference": null,
+    "metadata": null,
+    "expires_at": "2026-12-01T11:44:37.000Z",
+    "completed_at": null,
+    "created_at": "2026-12-01T11:39:37.000Z"
+  }
+}
+```
+
+```json 409 Terminal busy
+{
+  "success": false,
+  "status": 409,
+  "code": "TERMINAL_BUSY",
+  "message": "Terminal 20587FCP already has a payment request waiting"
+}
+```
+</ResponseExample>
+
+### Errors
+
+| Status | Code                   | Meaning                                                               |
+| ------ | ---------------------- | --------------------------------------------------------------------- |
+| `400`  | `INVALID_TERMINAL`     | `terminal_id` is missing                                              |
+| `400`  | `INVALID_AMOUNT`       | `amount` is not a positive number with at most two decimals           |
+| `400`  | `INVALID_REFERENCE`    | `reference` is missing or has characters that are not allowed         |
+| `400`  | `INVALID_METADATA`     | `metadata` is not an object, or is too large                          |
+| `403`  | `POS_NOT_ENABLED`      | POS is not enabled for your business                                  |
+| `404`  | `TERMINAL_NOT_FOUND`   | The terminal is not assigned to your business                         |
+| `409`  | `TERMINAL_NOT_ACTIVE`  | The terminal is suspended, faulty or retired                          |
+| `409`  | `TERMINAL_BUSY`        | The terminal already has a request waiting                            |
+| `409`  | `DUPLICATE_REFERENCE`  | You have already used this `reference`                                |
+| `422`  | `TERMINAL_REFUSED`     | The terminal could not take the request. Check it is on and connected |
+| `503`  | `TERMINAL_UNREACHABLE` | The terminal could not be reached. Try again shortly                  |
+
+A request refused with `422` or `503` never reached the terminal, so you can send it again with the same `reference`.
+
+## Get a Payment Request
+
+<Card title="GET /pos/payment-requests/:reference" icon="magnifying-glass">
+  Where a request stands
+</Card>
+
+Use your own `reference`. While the customer is paying, `status` is `pending`; once it is `paid`, `transaction_reference` is the transaction to look up with [Verify Transaction](/api-reference/verify-transaction).
+
+<RequestExample>
+```bash cURL
+curl "https://api.rollapay.com/pos/payment-requests/order-1042" \
+  -H "Authorization: Bearer sk_live_your_secret_key"
+```
+</RequestExample>
+
+<ResponseExample>
+```json 200 Paid
+{
+  "success": true,
+  "message": "Payment request retrieved",
+  "data": {
+    "reference": "order-1042",
+    "terminal_id": "20587FCP",
+    "amount": 3500,
+    "currency": "NGN",
+    "status": "paid",
+    "failure_reason": null,
+    "transaction_reference": "POS_7K2Q9X4M1B8N5C3V",
+    "metadata": null,
+    "expires_at": "2026-12-01T11:44:37.000Z",
+    "completed_at": "2026-12-01T11:39:55.000Z",
+    "created_at": "2026-12-01T11:39:37.000Z"
+  }
+}
+```
+
+```json 200 Failed
+{
+  "success": true,
+  "message": "Payment request retrieved",
+  "data": {
+    "reference": "order-1042",
+    "terminal_id": "20587FCP",
+    "amount": 3500,
+    "currency": "NGN",
+    "status": "failed",
+    "failure_reason": "Insufficient funds",
+    "transaction_reference": null,
+    "metadata": null,
+    "expires_at": "2026-12-01T11:44:37.000Z",
+    "completed_at": "2026-12-01T11:40:12.000Z",
+    "created_at": "2026-12-01T11:39:37.000Z"
+  }
+}
+```
+</ResponseExample>
+
+### Response
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="reference" type="string">Your reference</ResponseField>
+    <ResponseField name="terminal_id" type="string">The terminal the request was sent to</ResponseField>
+    <ResponseField name="amount" type="number">Amount in naira</ResponseField>
+    <ResponseField name="currency" type="string">Always `NGN`</ResponseField>
+    <ResponseField name="status" type="string">`pending`, `paid`, `failed` or `expired`</ResponseField>
+    <ResponseField name="failure_reason" type="string">Why a request failed or expired; `null` otherwise</ResponseField>
+    <ResponseField name="transaction_reference" type="string">The transaction a paid request created; `null` until then</ResponseField>
+    <ResponseField name="metadata" type="object">What you sent</ResponseField>
+    <ResponseField name="expires_at" type="string">When the terminal stops waiting for payment</ResponseField>
+    <ResponseField name="completed_at" type="string">When the request was paid, failed or expired</ResponseField>
+    <ResponseField name="created_at" type="string">When you sent it</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## Webhooks
+
+**Paid:** the `payment.success` webhook for the POS transaction, with your reference in `data.metadata.pos.requestReference`:
+
+```json
+{
+  "event": "payment.success",
+  "timestamp": "2026-12-01T11:39:56.000Z",
+  "webhookId": "5f0b2d1e-7a4c-4e8b-9f1a-2c3d4e5f6a7b",
+  "data": {
+    "id": "a1b2c3d4-...",
+    "reference": "POS_7K2Q9X4M1B8N5C3V",
+    "status": "successful",
+    "amount": 3500,
+    "currency": "NGN",
+    "channel": "pos",
+    "metadata": {
+      "pos": {
+        "terminalId": "20587FCP",
+        "requestReference": "order-1042"
+      }
+    }
+  }
+}
+```
+
+**Failed or expired:** `pos.payment_request.failed` or `pos.payment_request.expired`, with the request as `data`:
+
+```json
+{
+  "event": "pos.payment_request.expired",
+  "timestamp": "2026-12-01T11:45:40.000Z",
+  "webhookId": "9c8b7a6d-...",
+  "data": {
+    "reference": "order-1042",
+    "terminal_id": "20587FCP",
+    "amount": 3500,
+    "currency": "NGN",
+    "status": "expired",
+    "failure_reason": "The terminal did not take the payment within 5 minutes",
+    "transaction_reference": null,
+    "metadata": null,
+    "expires_at": "2026-12-01T11:44:37.000Z",
+    "completed_at": "2026-12-01T11:45:40.000Z",
+    "created_at": "2026-12-01T11:39:37.000Z"
+  }
+}
+```
+
+<Note>
+  On rare occasions a payment completes after its request was reported `failed` or `expired`, for example when the card is processed just as the 5 minutes run out. You then also receive `payment.success` for it, and the request shows `paid`. Always treat `payment.success` as the final word.
+</Note>
+
+Webhooks are signed like every other Rolla Pay webhook. See [Webhooks](/api-reference/webhooks).

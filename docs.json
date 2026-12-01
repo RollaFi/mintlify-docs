@@ -132,6 +132,12 @@
                 ]
               },
               {
+                "group": "POS",
+                "pages": [
+                  "api-reference/pos-payment-requests"
+                ]
+              },
+              {
                 "group": "Wallet",
                 "pages": [
                   "api-reference/wallet-balance"
