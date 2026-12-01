@@ -7,15 +7,28 @@ You can lock your live secret key to your own servers. Rolla then refuses any ca
 
 - Applies to live secret keys (`sk_live_*`) only. Test keys and public keys work from any address.
 - Covers every call made with the key: payments, refunds, payment links, virtual accounts and payouts.
-- Off until you ask for it. With no addresses registered, any address can use your key.
+- Off until you set it up. With no addresses registered, any address can use your key.
 
 ## Turning It On
 
-Send Rolla support the public IP addresses your servers call our API from. Once they're added, you can see them in the [Rolla Dashboard](https://merchant.rollapay.com) under **Settings > API Keys & Webhooks**, on the **Live** tab.
+The account owner can add up to two IP addresses in the [Rolla Dashboard](https://merchant.rollapay.com):
+
+1. Go to **Settings > API Keys & Webhooks** and open the **Live** tab.
+2. Under **Allowed IP addresses**, click **Add IPs** (or **Edit**).
+3. Enter the public IP address of each server that calls our API.
+4. Enter your password, and the code from your authenticator app if you use one, then click **Save**.
+
+The change applies to the next API call. Every owner on the account gets an email whenever the list changes, so a change you didn't make is easy to spot. To turn IP whitelisting off, remove both addresses and save.
+
+Other team members can see the addresses but can't change them.
 
 <Note>
-  Send the address your server's outgoing traffic leaves from, and make sure it's fixed. On a cloud provider, use a static address such as an AWS Elastic IP or a NAT gateway; an address that changes on restart will be refused. If your servers connect over IPv6, send that address too. You can send a range in CIDR form, for example `203.0.113.0/24`.
+  Enter the address your server's outgoing traffic leaves from, and make sure it's fixed. On a cloud provider, use a static address such as an AWS Elastic IP or a NAT gateway; an address that changes on restart will be refused. If your servers connect over IPv6, add that address too. Ranges such as `203.0.113.0/24` can't be added from the dashboard.
 </Note>
+
+### More Than Two Servers
+
+If you call our API from more than two addresses, or need a range, contact Rolla support and we'll set them up for you. Once support has set more than two addresses, changes to the list go through support.
 
 ## Refused Calls
 
@@ -25,8 +38,8 @@ A call from an address that isn't registered gets a `403 Forbidden` response:
 {
   "success": false,
   "status": 403,
-  "message": "Requests from 203.0.113.7 are not allowed for this live secret key. Contact Rolla support to add this IP address."
+  "message": "Requests from 203.0.113.7 are not allowed for this live secret key. Your account owner can add this IP address under Settings > API Keys & Webhooks."
 }
 ```
 
-The message shows the address we saw, which is the one to register.
+The message shows the address we saw, which is the one to add.
