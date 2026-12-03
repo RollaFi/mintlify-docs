@@ -13,11 +13,11 @@ Send money from your wallet to a mobile money wallet across Africa.
 Mobile money is a **single call**. There is no name enquiry step and no bank list: the phone number is the identity, so there is no account to resolve first.
 
 <Note>
-  This is the difference from [Bank Transfer Payout](/api-reference/bank-transfer-payout), which requires a `name_enquiry_ref`. Sending `bank_code`, `account_name` or `name_enquiry_ref` here is rejected — a mobile money destination is a phone number and, in XOF, the wallet it belongs to.
+  This is the difference from [Bank Transfer Payout](/api-reference/bank-transfer-payout), which requires a `name_enquiry_ref`. Sending `bank_code`, `account_name` or `name_enquiry_ref` here is rejected — a mobile money destination is a phone number and the wallet it belongs to.
 </Note>
 
 <Warning>
-  **XOF payouts must name the wallet.** The CFA franc is legal tender in eight countries, so a phone number does not say which one the money is going to — and payouts are priced by country. Send `destination.provider`; without it the payout is rejected before your wallet is debited. Ghana needs nothing extra, as the network is resolved from the number.
+  **Every mobile money payout must name the wallet.** In XOF the CFA franc is legal tender in eight countries, so a phone number does not say which one the money is going to — and payouts are priced by country. In Ghana send `mtn-ghana`, `telecel-ghana` or `airteltigo-ghana`. Send `destination.provider`; without it the payout is rejected before your wallet is debited.
 </Warning>
 
 Common parameters — `amount`, `currency`, `narration`, `reference`, `fee_source` — are documented on [Initiate Payout](/api-reference/initiate-payout).
@@ -47,7 +47,7 @@ Authorization: Bearer sk_live_your_secret_key
 </ParamField>
 
 <ParamField body="destination.provider" type="string">
-  Which wallet to pay, e.g. `orange-senegal`. **Required in XOF.** Get the current list from [List Mobile Money Providers](/api-reference/mobile-money-providers) with `purpose=payout` — a wallet that can be charged cannot always receive, so the payout list is not the collection list.
+  Which wallet to pay, e.g. `orange-senegal` or `mtn-ghana`. **Required in XOF and GHS.** Get the current list from [List Mobile Money Providers](/api-reference/mobile-money-providers) with `purpose=payout` — a wallet that can be charged cannot always receive, so the payout list is not the collection list.
 </ParamField>
 
 <ParamField body="destination.network" type="string">
@@ -97,6 +97,7 @@ const response = await fetch('https://api.rollapay.com/payout/initiate', {
     destination: {
       type: 'mobile_money',
       phone_number: '233501234567',
+      provider: 'mtn-ghana',
     },
     narration: 'Commission payout',
     reference: 'COM_JAN_014',
@@ -121,6 +122,7 @@ response = requests.post(
         'destination': {
             'type': 'mobile_money',
             'phone_number': '233501234567',
+            'provider': 'mtn-ghana',
         },
         'narration': 'Commission payout',
         'reference': 'COM_JAN_014',
@@ -134,7 +136,7 @@ data = response.json()
 $secretKey = 'sk_live_your_secret_key';
 $body = json_encode([
     'amount' => 50, 'currency' => 'GHS',
-    'destination' => ['type' => 'mobile_money', 'phone_number' => '233501234567'],
+    'destination' => ['type' => 'mobile_money', 'phone_number' => '233501234567', 'provider' => 'mtn-ghana'],
     'narration' => 'Commission payout', 'reference' => 'COM_JAN_014',
 ]);
 $ch = curl_init('https://api.rollapay.com/payout/initiate');
@@ -173,6 +175,8 @@ curl_close($ch);
 |---------|---------|
 | `No active <currency> wallet found` | You have no active wallet in that currency. |
 | `provider is required for XOF mobile money payouts` | A CFA payout must name the wallet. See `destination.provider` above. |
+| `provider is required for GHS mobile money — one of: mtn-ghana, telecel-ghana, airteltigo-ghana` | A Ghana payout must name the wallet. |
+| `provider "<value>" is not a Ghana mobile money wallet — one of: …` | The wallet given is not one of the three Ghana wallets. |
 | `Destination mismatch: <provider> is a <country> wallet, but country was given as <other>` | `provider` and `country` disagree about where the money is going. Send one or the other. |
 | `Minimum payout amount is XOF 100` | Below the floor for the currency. |
 | `Insufficient wallet balance` | Under the default `fee_source: "balance"`, you need `amount + fee`. |

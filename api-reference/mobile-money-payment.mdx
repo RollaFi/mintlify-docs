@@ -16,7 +16,7 @@ Accept payments from mobile money wallets in Ghana, Senegal and Benin. Most wall
 
 ## Wallets by country
 
-In **XOF countries, `mobileMoney.provider` is required** and must be one of the identifiers below. It selects both the wallet and the country, so there is nothing else in the request that says where the payment is for.
+**`mobileMoney.provider` is required** and must be one of the identifiers below. In XOF countries it selects both the wallet and the country, so there is nothing else in the request that says where the payment is for. In Ghana it names the network; the older spellings `vodafone-ghana` and `mtn-momo-ghana` are still accepted.
 
 | Country | Wallet | `provider` | Flow |
 |---------|--------|-----------|------|
@@ -24,7 +24,9 @@ In **XOF countries, `mobileMoney.provider` is required** and must be one of the 
 | Senegal | Wave | `wave-senegal` | Redirect to Wave |
 | Benin | MTN Mobile Money | `mtn-momo-benin` | Prompt |
 | Benin | Moov Money | `moov-benin` | Prompt |
-| Ghana | MTN, Vodafone, AirtelTigo | `MTN`, `VODAFONE`, `AIRTELTIGO` | Prompt |
+| Ghana | MTN Mobile Money | `mtn-ghana` | Prompt |
+| Ghana | Telecel Cash (formerly Vodafone Cash) | `telecel-ghana` | Prompt |
+| Ghana | AirtelTigo Money | `airteltigo-ghana` | Prompt |
 
 Rather than hardcoding this table, call [List Mobile Money Providers](/api-reference/mobile-money-providers) — it returns the wallets currently live in a country, and tells you which flow each one uses.
 
@@ -83,7 +85,7 @@ Authorization: Bearer sk_live_your_secret_key
       The mobile money wallet number, including country code (e.g., `233241234567` for Ghana, `254712345678` for Kenya). Max 20 characters.
     </ParamField>
     <ParamField body="provider" type="string">
-      Which wallet to debit — see [Wallets by country](#wallets-by-country). **Required in XOF countries**, where it also selects the country. Optional in Ghana, where the processor resolves it from the number. Max 50 characters.
+      Which wallet to debit — see [Wallets by country](#wallets-by-country). **Required for XOF and GHS** — a GHS payment without one of `mtn-ghana`, `telecel-ghana` or `airteltigo-ghana` returns a 400. In XOF it also selects the country. Max 50 characters.
     </ParamField>
     <ParamField body="customerCode" type="string">
       A pre-authorisation code the customer generates on their handset before the charge, used by wallets on the `pre_otp` flow. Required only where [List Mobile Money Providers](/api-reference/mobile-money-providers) reports `flow: "pre_otp"` — it also returns the `ussd_code` to dial. **No wallet requires it in production today**; send it only when the providers endpoint asks for it.
@@ -187,7 +189,7 @@ const response = await fetch('https://api.rollapay.com/transaction/initiate', {
     },
     mobileMoney: {
       phone: '233241234567',
-      provider: 'MTN'
+      provider: 'mtn-ghana'
     },
     callbackUrl: 'https://yoursite.com/callback',
     description: 'Order #78901',
@@ -220,7 +222,7 @@ response = requests.post(
         },
         'mobileMoney': {
             'phone': '233241234567',
-            'provider': 'MTN'
+            'provider': 'mtn-ghana'
         },
         'callbackUrl': 'https://yoursite.com/callback',
         'description': 'Order #78901',
@@ -249,7 +251,7 @@ $data = [
     ],
     'mobileMoney' => [
         'phone' => '233241234567',
-        'provider' => 'MTN'
+        'provider' => 'mtn-ghana'
     ],
     'callbackUrl' => 'https://yoursite.com/callback',
     'description' => 'Order #78901',
@@ -384,11 +386,11 @@ There are three, and which one a payment takes is a property of the wallet, not 
 | `pre_otp` | Phone number **and** a code the customer generates by dialling `ussd_code` | A prompt appears on the handset |
 | `redirect` | Phone number | Send the customer to `payment_url` from the charge response |
 
-In Ghana this step is optional — every wallet there is `stk` and `mobileMoney.provider` is resolved from the number.
+In Ghana this step is optional — every wallet there is `stk`. You still send `mobileMoney.provider`.
 
 ### `stk` — prompt on the phone
 
-1. **Charge** with `mobileMoney.phone` and, in XOF, `mobileMoney.provider`.
+1. **Charge** with `mobileMoney.phone` and `mobileMoney.provider`.
 2. **The prompt arrives** on the handset on its own. Nothing to redirect to.
 3. **The customer approves it** with their mobile money PIN.
 4. **You find out** by [webhook](/api-reference/webhooks), or by polling [Verify Transaction](/api-reference/verify-transaction) every 3–5 seconds until `status` is `successful`.
