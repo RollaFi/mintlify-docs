@@ -6,7 +6,7 @@ description: 'Get the balance of your wallet in a currency'
 
 ## Overview
 
-Returns the balance of your wallet in one currency. A live key returns your live wallet, a test key your test wallet.
+Returns the balance of your wallet in one currency. Use a live key: test mode has no wallets, because test payouts need no balance, so a test key returns `404`.
 
 Check the balance before sending a payout or a bulk payout, so you know the wallet can cover it.
 
@@ -91,7 +91,7 @@ $result = json_decode($response, true);
       `active`, `frozen` or `closed`. Only an `active` wallet can be paid out from.
     </ResponseField>
     <ResponseField name="mode" type="string">
-      `live` or `test`, matching your key.
+      Always `live`.
     </ResponseField>
   </Expandable>
 </ResponseField>

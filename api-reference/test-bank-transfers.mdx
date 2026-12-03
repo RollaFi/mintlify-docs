@@ -156,6 +156,6 @@ Each transfer creates a new `successful` payment for the amount sent, as a real 
 ## What's different from live
 
 - **No real money.** Test account numbers can't receive money from a real bank. Payment accounts start with `56`, static accounts with `55`.
-- **No settlement.** Test payments are never credited to a wallet, including your sandbox wallet. To fund a sandbox wallet, see [Test Payouts](/api-reference/test-payouts#funding-your-sandbox-wallet).
+- **No settlement.** Test payments are never credited to a wallet. Test payouts need no balance; see [Test Payouts](/api-reference/test-payouts).
 - **Fixed sender.** The payer is always `Sandbox Customer` at `Sandbox Bank`.
 - **No processor minimums.** Your own settings still apply: bank transfer must not be switched off for NGN on your account, your amount limits apply, and fees are calculated as in live.
