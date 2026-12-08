@@ -1,0 +1,253 @@
+---
+title: 'Splits'
+description: 'Save how payments are shared with your subaccounts'
+---
+
+## Overview
+
+A split says how a payment is shared: which [subaccounts](/api-reference/subaccounts) get a part, how much each gets, and who pays the fee. Save it once and send its code as `split_code` on each payment. See [Split Payments](/split-payments) for how shares and fees work.
+
+To share a single payment without saving a split, send a `split` object on the payment instead. See [Initiate Payment](/api-reference/initiate-payment#split-payments).
+
+<Note>
+  Available to businesses registered in Nigeria, for NGN only, once split payments are switched on for your business. Contact support to turn them on. Until then, requests return `403`.
+</Note>
+
+### Authentication
+
+All endpoints require your **secret key**. Test keys create and see test splits; live keys create and see live ones. A test split can't be used on a live payment.
+
+```
+Authorization: Bearer sk_live_your_secret_key
+```
+
+Split and subaccount codes are upper case. A code sent in lower case still matches.
+
+## Create a Split
+
+<Card title="POST /transaction/splits" icon="split">
+  Save a split
+</Card>
+
+### Request Body
+
+<ParamField body="name" type="string" required>
+  A name for the split (max 255 characters)
+</ParamField>
+
+<ParamField body="type" type="string" required>
+  `percentage` or `flat`. It can't be changed later.
+</ParamField>
+
+<ParamField body="subaccounts" type="array" required>
+  The subaccounts and their shares (1 to 50)
+
+  <Expandable title="properties">
+    <ParamField body="subaccount" type="string" required>
+      The subaccount's code
+    </ParamField>
+    <ParamField body="share" type="number" required>
+      For `percentage`, a whole percentage of the payment. For `flat`, an amount in naira with up to 2 decimal places.
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+<ParamField body="fee_bearer" type="string" default="merchant">
+  Who pays the fee: `merchant`, `proportional`, `subaccount` or `equal`. See [Who Pays the Fee](/split-payments#who-pays-the-fee).
+</ParamField>
+
+<ParamField body="bearer_subaccount" type="string">
+  The code of the subaccount that pays the fee. Required when `fee_bearer` is `subaccount`, and it must be one of the split's subaccounts.
+</ParamField>
+
+<ParamField body="currency" type="string" default="NGN">
+  Always `NGN`
+</ParamField>
+
+Percentage shares can't add up to more than 100. Your business keeps the rest.
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.rollapay.com/transaction/splits" \
+  -H "Authorization: Bearer sk_live_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Marketplace sellers",
+    "type": "percentage",
+    "fee_bearer": "proportional",
+    "subaccounts": [
+      { "subaccount": "F5Q9K377E8QKSW", "share": 30 },
+      { "subaccount": "8L725VOVFI4MUP", "share": 20 }
+    ]
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "success": true,
+  "message": "Split created",
+  "data": {
+    "split_code": "9QA07YOKIY43",
+    "name": "Marketplace sellers",
+    "type": "percentage",
+    "currency": "NGN",
+    "fee_bearer": "proportional",
+    "bearer_subaccount": null,
+    "is_active": true,
+    "mode": "live",
+    "subaccounts": [
+      { "subaccount": "F5Q9K377E8QKSW", "business_name": "Kemi Fabrics", "share": 30 },
+      { "subaccount": "8L725VOVFI4MUP", "business_name": "Ade Logistics", "share": 20 }
+    ],
+    "created_at": "2026-12-04T09:20:03.551Z",
+    "updated_at": "2026-12-04T09:20:03.551Z"
+  }
+}
+```
+
+```json 400
+{
+  "success": false,
+  "status": 400,
+  "message": "Percentage shares total 110%, which is more than 100%"
+}
+```
+</ResponseExample>
+
+### Response
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="split_code" type="string">The split's code. Send it as `split_code` on payments.</ResponseField>
+    <ResponseField name="name" type="string">The split's name</ResponseField>
+    <ResponseField name="type" type="string">`percentage` or `flat`</ResponseField>
+    <ResponseField name="currency" type="string">Always `NGN`</ResponseField>
+    <ResponseField name="fee_bearer" type="string">Who pays the fee</ResponseField>
+    <ResponseField name="bearer_subaccount" type="string">The fee-paying subaccount's code, or `null`</ResponseField>
+    <ResponseField name="is_active" type="boolean">`false` once deactivated</ResponseField>
+    <ResponseField name="mode" type="string">`test` or `live`</ResponseField>
+    <ResponseField name="subaccounts" type="array">Each subaccount's `subaccount` code, `business_name` and `share`</ResponseField>
+    <ResponseField name="created_at" type="string">ISO 8601</ResponseField>
+    <ResponseField name="updated_at" type="string">ISO 8601</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## List Splits
+
+<Card title="GET /transaction/splits" icon="list">
+  List your saved splits
+</Card>
+
+### Query Parameters
+
+<ParamField query="page" type="number" default="1">
+  Page number
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page (max 100)
+</ParamField>
+
+<ParamField query="active" type="string">
+  `true` for active splits only, `false` for deactivated ones only
+</ParamField>
+
+Returns `data.splits`, each shaped as in [Create a Split](#create-a-split), and `data.pagination`.
+
+## Get a Split
+
+<Card title="GET /transaction/splits/:code" icon="split">
+  Fetch one split by its code
+</Card>
+
+Returns the same fields as [Create a Split](#create-a-split). An unknown code returns `404`.
+
+## Update a Split
+
+<Card title="PATCH /transaction/splits/:code" icon="pen">
+  Rename a split, change who pays the fee, or deactivate it
+</Card>
+
+Send only the fields you want to change. The type can't be changed: deactivate the split and create a new one.
+
+Changes apply to payments started afterwards. Payments already started keep the split they started with.
+
+### Request Body
+
+<ParamField body="name" type="string">
+  New name
+</ParamField>
+
+<ParamField body="fee_bearer" type="string">
+  `merchant`, `proportional`, `subaccount` or `equal`
+</ParamField>
+
+<ParamField body="bearer_subaccount" type="string">
+  The fee-paying subaccount's code, when `fee_bearer` is `subaccount`
+</ParamField>
+
+<ParamField body="is_active" type="boolean">
+  `false` to deactivate, `true` to reactivate. A deactivated split can't be used on new payments.
+</ParamField>
+
+Returns the updated split.
+
+## Add or Change a Subaccount's Share
+
+<Card title="POST /transaction/splits/:code/subaccounts" icon="user-plus">
+  Add a subaccount to a split, or change its share
+</Card>
+
+If the subaccount is already in the split, its share is replaced.
+
+### Request Body
+
+<ParamField body="subaccount" type="string" required>
+  The subaccount's code
+</ParamField>
+
+<ParamField body="share" type="number" required>
+  The new share, following the split's type
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.rollapay.com/transaction/splits/9QA07YOKIY43/subaccounts" \
+  -H "Authorization: Bearer sk_live_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "subaccount": "YLB2MR01UZXD3K", "share": 10 }'
+```
+</RequestExample>
+
+Returns the updated split.
+
+## Remove a Subaccount
+
+<Card title="DELETE /transaction/splits/:code/subaccounts/:subaccount" icon="user-minus">
+  Take a subaccount out of a split
+</Card>
+
+A split needs at least one subaccount, so the last one can't be removed: deactivate the split instead. The subaccount that pays the fee can't be removed until you change `fee_bearer`.
+
+Returns the updated split.
+
+## Errors
+
+| Status | Message | What to do |
+|--------|---------|------------|
+| `400` | `Percentage shares total …%, which is more than 100%` | Lower the shares |
+| `400` | `Percentage shares must be whole numbers (…)` | Use whole percentages |
+| `400` | `Flat shares can have at most 2 decimal places (…)` | Round the amount |
+| `400` | `Subaccount … is listed more than once` | List each subaccount once |
+| `400` | `Subaccount … is deactivated` | Reactivate it or leave it out |
+| `400` | `bearer_subaccount is required when fee_bearer is subaccount` | Name the fee-paying subaccount |
+| `400` | `bearer_subaccount must be one of the split's subaccounts` | Pick a subaccount in the split |
+| `400` | `A split's type can't be changed. Deactivate it and create a new split.` | Create a new split |
+| `400` | `A split needs at least one subaccount. Deactivate the split instead.` | Deactivate the split |
+| `400` | `This subaccount pays the fee on this split. Change fee_bearer first.` | Change `fee_bearer` first |
+| `400` | `Split payments are NGN only` | Use NGN |
+| `403` | `Split payments are only available to businesses registered in Nigeria.` | — |
+| `403` | `Split payments are not enabled for your business. Contact support to turn them on.` | Contact support |
+| `404` | `Split … not found` | Check the code, and that you're using the right mode's key |

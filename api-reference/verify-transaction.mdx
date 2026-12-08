@@ -200,6 +200,19 @@ Authorization: Bearer sk_live_your_secret_key
     <ResponseField name="failure_reason" type="string">
       Why the payment failed, from the [failure reasons](/api-reference/errors#failure-reasons) (null if not failed)
     </ResponseField>
+    <ResponseField name="split" type="object">
+      Who gets what from this payment, for a [split payment](/split-payments). `null` for an ordinary payment.
+
+      <Expandable title="properties">
+        <ResponseField name="code" type="string">The saved split's code, or `null` for a split sent with the payment</ResponseField>
+        <ResponseField name="type" type="string">`percentage` or `flat`</ResponseField>
+        <ResponseField name="fee_bearer" type="string">Who paid the fee</ResponseField>
+        <ResponseField name="bearer_subaccount" type="string">The fee-paying subaccount's code, or `null`</ResponseField>
+        <ResponseField name="allocations" type="array">
+          One entry for your business (`party: "merchant"`), then one per subaccount (`party: "subaccount"`, with its `subaccount` code and `business_name`). Each has `share` (percent, or naira for a flat split; `null` for your business on a flat split), `amount` (its part of the payment), `fee` (its part of the fee) and `net` (`amount` minus `fee`). Your business's `net` is before any rolling reserve.
+        </ResponseField>
+      </Expandable>
+    </ResponseField>
   </Expandable>
 </ResponseField>
 

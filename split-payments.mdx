@@ -1,0 +1,108 @@
+---
+title: 'Split Payments'
+description: 'Share each payment between your business and other businesses'
+---
+
+## Overview
+
+A split payment is one customer payment shared between your business and one or more other businesses, called **subaccounts**. Your customer pays once. Each subaccount's share is paid to its own bank account, and you keep the rest.
+
+Use it when a payment belongs to more than one party: a marketplace and its sellers, a platform and its service providers, or a business and its partners.
+
+<Note>
+  Split payments are for businesses registered in **Nigeria**, and for **NGN** payments only.
+</Note>
+
+## How It Works
+
+1. **Add subaccounts.** Each one is a business with a Nigerian bank account. The account is checked with the bank when you add it.
+2. **Decide the shares.** Save a split you can reuse, or send the shares with a single payment.
+3. **Take the payment** with the split attached. The customer sees one payment.
+4. **Get paid.** Your share settles to you as usual. Each subaccount's share is paid to its bank account the **next business day**.
+
+## Subaccounts
+
+A subaccount is a business that receives part of your payments. Add one from the dashboard (**Split Payments → Subaccounts**) or with [`POST /transaction/subaccounts`](/api-reference/subaccounts#create-a-subaccount).
+
+- The bank account is confirmed with the bank before it is saved, and the bank's name for the account is stored with it.
+- Each subaccount gets a code, such as `F5Q9K377E8QKSW`. You use the code in splits.
+- You can change a subaccount's details or bank account later. A new bank account is confirmed again.
+- Deactivate a subaccount to stop it receiving new payments. Payments already made are still paid to it.
+
+## Shares
+
+A split is either **percentage** or **flat**.
+
+| Type | Each subaccount gets | Rules |
+|------|---------------------|-------|
+| `percentage` | A percentage of the payment | Whole numbers. All subaccounts together can't be more than 100%. |
+| `flat` | A fixed amount in naira | Up to 2 decimal places. All subaccounts together can't be more than the payment. |
+
+**Your business keeps whatever is left.** With subaccounts at 30% and 20%, your business keeps 50%.
+
+## Who Pays the Fee
+
+The processing fee on a split payment is paid by whoever you choose with `fee_bearer`:
+
+| `fee_bearer` | Who pays the fee |
+|-------------|------------------|
+| `merchant` | Your business alone. This is the default. |
+| `proportional` | Every party, in proportion to its share |
+| `subaccount` | One subaccount, named in `bearer_subaccount` |
+| `equal` | Every party, your business included, the same amount |
+
+**Example:** a ₦10,000 payment with a ₦150 fee. KEMI gets 30%, ADE gets 20%, and your business keeps 50%.
+
+| `fee_bearer` | Your business | KEMI | ADE |
+|-------------|--------------:|-----:|----:|
+| `merchant` | ₦4,850 | ₦3,000 | ₦2,000 |
+| `proportional` | ₦4,925 | ₦2,955 | ₦1,970 |
+| `subaccount` (KEMI) | ₦5,000 | ₦2,850 | ₦2,000 |
+| `equal` | ₦4,950 | ₦2,950 | ₦1,950 |
+
+If whoever pays the fee doesn't have a big enough share to cover it, the payment is refused when you start it, with a `400` that says so. Change the shares or who pays the fee.
+
+If your customer pays the fee on top of the price, there is no fee left to share, and every party gets its full share.
+
+## Saved Splits and One-Off Splits
+
+There are two ways to attach a split to a payment:
+
+- **A saved split.** Create it once from the dashboard (**Split Payments → Splits**) or with [`POST /transaction/splits`](/api-reference/splits#create-a-split), then send its code as `split_code` on each payment.
+- **A one-off split.** Send the shares in a `split` object on the payment itself. Nothing is saved.
+
+Send one or the other, not both. See [Initiate Payment](/api-reference/initiate-payment#split-payments) and the [Checkout API](/api-reference/checkout-api).
+
+[Popup Checkout](/api-reference/popup-checkout#split-payments) takes a saved split only: pass its code as `splitCode`.
+
+The split is fixed on the payment when the payment starts. Editing or deactivating a saved split later does not change payments already made.
+
+A saved split's type can't be changed between `percentage` and `flat`. Deactivate it and create a new one.
+
+## When Subaccounts Are Paid
+
+Each subaccount's share of a day's payments is paid to its bank account by bank transfer on the **next business day**.
+
+{/*
+Weekends are skipped. Before each transfer, the payments behind it are reconciled and the subaccount's bank account is checked again.
+
+The payment's `split` object shows exactly who gets what. It is in the [verify response](/api-reference/verify-transaction) and the [payment webhooks](/api-reference/webhooks#split-payments).
+
+Your settlements in the dashboard show the total sent to subaccounts, and how much each subaccount got.
+
+To hear when a subaccount has been paid, turn on the `subaccount_payout.completed` and `subaccount_payout.failed` [webhooks](/api-reference/webhooks#subaccount-payouts).
+*/}
+
+{/*
+## Refunds, Chargebacks and Reserves
+
+- **Refunds** come out of your business's share. Subaccounts' amounts don't change.
+- **Chargebacks** also come out of your business's share.
+- **Rolling reserve**, if your business has one, is held from your share. Subaccounts are paid in full.
+*/}
+
+## Test Mode
+
+Subaccounts and splits made with test keys are separate from live ones. A test split code can't be used on a live payment, and a live one can't be used on a test payment. The error tells you which mode the code belongs to.
+
+Test payments never settle, so test subaccounts are never paid.

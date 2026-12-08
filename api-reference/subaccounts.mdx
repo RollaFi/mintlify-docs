@@ -1,0 +1,230 @@
+---
+title: 'Subaccounts'
+description: 'Add the businesses that receive part of your payments'
+---
+
+## Overview
+
+A subaccount is a business that receives part of your [split payments](/split-payments). Each one has a Nigerian bank account, which is confirmed with the bank when you add it, and a code you use in [splits](/api-reference/splits).
+
+<Note>
+  Available to businesses registered in Nigeria, for NGN only, once split payments are switched on for your business. Contact support to turn them on. Until then, requests return `403`.
+</Note>
+
+### Authentication
+
+All endpoints require your **secret key**. Test keys create and see test subaccounts, which are never paid; live keys create and see live ones.
+
+```
+Authorization: Bearer sk_live_your_secret_key
+```
+
+Subaccount codes are upper case. A code sent in lower case still matches.
+
+## Create a Subaccount
+
+<Card title="POST /transaction/subaccounts" icon="user-plus">
+  Add a subaccount and confirm its bank account
+</Card>
+
+The bank account is checked with the bank before the subaccount is saved. If the bank can't confirm it, the request returns `400` and nothing is saved. Adding the same bank account twice returns `409`.
+
+### Request Body
+
+<ParamField body="business_name" type="string" required>
+  The subaccount's business name (max 255 characters)
+</ParamField>
+
+<ParamField body="bank_code" type="string" required>
+  The bank's code from [`GET /payout/banks`](/api-reference/banks), such as `000013` for GTBank
+</ParamField>
+
+<ParamField body="account_number" type="string" required>
+  The 10-digit account number
+</ParamField>
+
+<ParamField body="email" type="string">
+  A contact email for the subaccount
+</ParamField>
+
+<ParamField body="description" type="string">
+  Your own note about the subaccount (max 1,000 characters)
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X POST "https://api.rollapay.com/transaction/subaccounts" \
+  -H "Authorization: Bearer sk_live_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "business_name": "Kemi Fabrics",
+    "bank_code": "000013",
+    "account_number": "0123456789",
+    "email": "accounts@kemifabrics.ng"
+  }'
+```
+</RequestExample>
+
+<ResponseExample>
+```json 201
+{
+  "success": true,
+  "message": "Subaccount created",
+  "data": {
+    "subaccount_code": "F5Q9K377E8QKSW",
+    "business_name": "Kemi Fabrics",
+    "description": null,
+    "email": "accounts@kemifabrics.ng",
+    "currency": "NGN",
+    "bank_code": "000013",
+    "bank_name": "GTBank Plc",
+    "account_number": "0123456789",
+    "account_name": "KEMI FABRICS ENTERPRISES",
+    "is_active": true,
+    "mode": "live",
+    "created_at": "2026-12-04T09:12:44.120Z",
+    "updated_at": "2026-12-04T09:12:44.120Z"
+  }
+}
+```
+
+```json 400
+{
+  "success": false,
+  "status": 400,
+  "message": "Unknown bank_code. Use a bank code from GET /payout/banks."
+}
+```
+</ResponseExample>
+
+### Response
+
+<ResponseField name="data" type="object">
+  <Expandable title="properties">
+    <ResponseField name="subaccount_code" type="string">The subaccount's code. Use it in splits.</ResponseField>
+    <ResponseField name="business_name" type="string">The name you gave it</ResponseField>
+    <ResponseField name="description" type="string">Your note, or `null`</ResponseField>
+    <ResponseField name="email" type="string">Contact email, or `null`</ResponseField>
+    <ResponseField name="currency" type="string">Always `NGN`</ResponseField>
+    <ResponseField name="bank_code" type="string">The bank's code</ResponseField>
+    <ResponseField name="bank_name" type="string">The bank's name</ResponseField>
+    <ResponseField name="account_number" type="string">The account number</ResponseField>
+    <ResponseField name="account_name" type="string">The name the bank holds for the account</ResponseField>
+    <ResponseField name="is_active" type="boolean">`false` once deactivated</ResponseField>
+    <ResponseField name="mode" type="string">`test` or `live`</ResponseField>
+    <ResponseField name="created_at" type="string">ISO 8601</ResponseField>
+    <ResponseField name="updated_at" type="string">ISO 8601</ResponseField>
+  </Expandable>
+</ResponseField>
+
+## List Subaccounts
+
+<Card title="GET /transaction/subaccounts" icon="list">
+  List your subaccounts
+</Card>
+
+### Query Parameters
+
+<ParamField query="page" type="number" default="1">
+  Page number
+</ParamField>
+
+<ParamField query="limit" type="number" default="20">
+  Results per page (max 100)
+</ParamField>
+
+<ParamField query="active" type="string">
+  `true` for active subaccounts only, `false` for deactivated ones only
+</ParamField>
+
+### Response
+
+```json
+{
+  "success": true,
+  "message": "Subaccounts retrieved",
+  "data": {
+    "subaccounts": [
+      {
+        "subaccount_code": "F5Q9K377E8QKSW",
+        "business_name": "Kemi Fabrics",
+        "bank_name": "GTBank Plc",
+        "account_number": "0123456789",
+        "account_name": "KEMI FABRICS ENTERPRISES",
+        "is_active": true,
+        "...": "..."
+      }
+    ],
+    "pagination": { "total": 1, "page": 1, "limit": 20, "totalPages": 1 }
+  }
+}
+```
+
+## Get a Subaccount
+
+<Card title="GET /transaction/subaccounts/:code" icon="user">
+  Fetch one subaccount by its code
+</Card>
+
+Returns the same fields as [Create a Subaccount](#create-a-subaccount). An unknown code returns `404`.
+
+## Update a Subaccount
+
+<Card title="PATCH /transaction/subaccounts/:code" icon="pen">
+  Change a subaccount's details or bank account, or deactivate it
+</Card>
+
+Send only the fields you want to change.
+
+- To change the bank account, send `bank_code` and `account_number` together. The new account is confirmed with the bank first.
+- Set `is_active` to `false` to stop the subaccount receiving new payments. Splits that include it can't be used until it is active again or removed from them. Payments already made are still paid to it.
+
+### Request Body
+
+<ParamField body="business_name" type="string">
+  New business name
+</ParamField>
+
+<ParamField body="bank_code" type="string">
+  New bank code. Send with `account_number`.
+</ParamField>
+
+<ParamField body="account_number" type="string">
+  New 10-digit account number. Send with `bank_code`.
+</ParamField>
+
+<ParamField body="email" type="string">
+  New contact email, or `null` to remove it
+</ParamField>
+
+<ParamField body="description" type="string">
+  New note, or `null` to remove it
+</ParamField>
+
+<ParamField body="is_active" type="boolean">
+  `false` to deactivate, `true` to reactivate
+</ParamField>
+
+<RequestExample>
+```bash cURL
+curl -X PATCH "https://api.rollapay.com/transaction/subaccounts/F5Q9K377E8QKSW" \
+  -H "Authorization: Bearer sk_live_your_secret_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "bank_code": "000014", "account_number": "0987654321" }'
+```
+</RequestExample>
+
+Returns the updated subaccount.
+
+## Errors
+
+| Status | Message | What to do |
+|--------|---------|------------|
+| `400` | `account_number must be 10 digits` | Send a 10-digit account number |
+| `400` | `Unknown bank_code. Use a bank code from GET /payout/banks.` | Use a code from the banks list |
+| `400` | `We couldn't confirm this bank account: …` | Check the bank and account number |
+| `400` | `bank_code and account_number must be changed together` | Send both |
+| `403` | `Split payments are only available to businesses registered in Nigeria.` | — |
+| `403` | `Split payments are not enabled for your business. Contact support to turn them on.` | Contact support |
+| `404` | `Subaccount … not found` | Check the code, and that you're using the right mode's key |
+| `409` | `You already have a subaccount for this bank account.` | Use the existing subaccount |

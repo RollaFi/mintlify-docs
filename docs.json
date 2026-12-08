@@ -38,7 +38,8 @@
               {
                 "group": "Payments",
                 "pages": [
-                  "payments"
+                  "payments",
+                  "split-payments"
                 ]
               },
               {
@@ -129,6 +130,13 @@
                 "group": "Virtual Accounts",
                 "pages": [
                   "api-reference/virtual-accounts"
+                ]
+              },
+              {
+                "group": "Split Payments",
+                "pages": [
+                  "api-reference/subaccounts",
+                  "api-reference/splits"
                 ]
               },
               {

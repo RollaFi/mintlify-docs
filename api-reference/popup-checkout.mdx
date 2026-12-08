@@ -108,6 +108,10 @@ The popup shows the payment methods enabled on your account for the currency you
   Key-value pairs to attach to the transaction, such as an order or cart ID.
 </ParamField>
 
+<ParamField body="splitCode" type="string">
+  A saved split's code, to share the payment with your subaccounts. NGN only. See [Split Payments](#split-payments).
+</ParamField>
+
 <ParamField body="onSuccess" type="function">
   Called after the payment succeeds and the popup closes. It receives `{ reference, status: "success" }`.
 </ParamField>
@@ -117,6 +121,26 @@ The popup shows the payment methods enabled on your account for the currency you
 </ParamField>
 
 To close the popup yourself, call `rollapay.close()` on the same instance. This does not call `onCancel`.
+
+## Split Payments
+
+To share a popup payment with your [subaccounts](/split-payments), pass a saved split's code as `splitCode`:
+
+```js
+rollapay.newTransaction({
+  key: 'pk_live_your_public_key',
+  email: 'customer@example.com',
+  amount: 10000,
+  currency: 'NGN',
+  ref: 'ORD-12346',
+  splitCode: '9QA07YOKIY43',
+  onSuccess: function (transaction) { /* verify on your server */ }
+});
+```
+
+- Only a saved split can be used here. To send the shares with the payment instead, start it from your server with [Initiate Payment](/api-reference/initiate-payment#split-payments) or the [Checkout API](/api-reference/checkout-api).
+- The popup runs in your customer's browser, where the code can be changed. When you [verify the transaction](/api-reference/verify-transaction), check that `split.code` is the code you sent before you fulfil the order.
+- If the split code is unknown, deactivated, or for the other mode, the popup shows an error and the payment doesn't start.
 
 ## Test Mode
 

@@ -172,8 +172,78 @@ A transfer into a [virtual account](/api-reference/virtual-accounts#webhook) als
     <ResponseField name="createdAt" type="string">
       ISO 8601 timestamp when transaction was created
     </ResponseField>
+    <ResponseField name="split" type="object">
+      Who gets what from this payment, for a [split payment](#split-payments). Not sent for an ordinary payment.
+    </ResponseField>
   </Expandable>
 </ResponseField>
+
+## Split Payments
+
+A [split payment](/split-payments)'s payment events include a `split` object showing who gets what. It is the same object as in the [verify response](/api-reference/verify-transaction).
+
+```json
+"split": {
+  "code": "9QA07YOKIY43",
+  "type": "percentage",
+  "fee_bearer": "merchant",
+  "bearer_subaccount": null,
+  "allocations": [
+    { "party": "merchant", "share": 50, "amount": 5000, "fee": 150, "net": 4850 },
+    { "party": "subaccount", "subaccount": "F5Q9K377E8QKSW", "business_name": "Kemi Fabrics", "share": 30, "amount": 3000, "fee": 0, "net": 3000 },
+    { "party": "subaccount", "subaccount": "8L725VOVFI4MUP", "business_name": "Ade Logistics", "share": 20, "amount": 2000, "fee": 0, "net": 2000 }
+  ]
+}
+```
+
+Your business's `net` is before any rolling reserve. Refunds come out of your business's share and don't change these figures.
+
+{/*
+Subaccount payout webhooks are switched off for now. Webhook Events table rows:
+| `subaccount_payout.completed` | A subaccount's share of a day's [split payments](/split-payments) reached its bank account |
+| `subaccount_payout.failed`    | The transfer to a subaccount's bank account didn't go through. It is still owed and will be sent again. |
+
+## Subaccount Payouts
+
+Each subaccount's share of a day's split payments is paid to its bank account the next business day. Turn on `subaccount_payout.completed` and `subaccount_payout.failed` in your webhook settings to hear how each transfer went. They are sent for live payments only.
+
+```json
+{
+  "event": "subaccount_payout.completed",
+  "timestamp": "2026-12-07T09:12:41.000Z",
+  "webhookId": "5b1f0c55-6a5e-4f7e-9d8f-0a3c2a9a0f11",
+  "data": {
+    "subaccount": "F5Q9K377E8QKSW",
+    "business_name": "Kemi Fabrics",
+    "settlement_date": "2026-12-04",
+    "payment_count": 3,
+    "amount": 16843.5,
+    "currency": "NGN",
+    "bank_name": "GTBank Plc",
+    "account_number": "0123456789",
+    "account_name": "KEMI FABRICS ENTERPRISES",
+    "reference": "WDR-RP-1796649160512-X3VM97JQ8I",
+    "status": "paid",
+    "paid_at": "2026-12-07T09:12:40.000Z"
+  }
+}
+```
+
+<ResponseField name="subaccount" type="string">The subaccount's code</ResponseField>
+<ResponseField name="business_name" type="string">The subaccount's business name</ResponseField>
+<ResponseField name="settlement_date" type="string">The day of the payments being paid out (`YYYY-MM-DD`)</ResponseField>
+<ResponseField name="payment_count" type="number">How many of that day's payments had a share for this subaccount</ResponseField>
+<ResponseField name="amount" type="number">The amount sent</ResponseField>
+<ResponseField name="currency" type="string">Always `NGN`</ResponseField>
+<ResponseField name="bank_name" type="string">The subaccount's bank</ResponseField>
+<ResponseField name="account_number" type="string">The subaccount's account number</ResponseField>
+<ResponseField name="account_name" type="string">The name the bank holds for the account</ResponseField>
+<ResponseField name="reference" type="string">The transfer reference</ResponseField>
+<ResponseField name="status" type="string">`paid` or `failed`</ResponseField>
+<ResponseField name="paid_at" type="string">ISO 8601. Sent with `subaccount_payout.completed` only.</ResponseField>
+<ResponseField name="message" type="string">Sent with `subaccount_payout.failed` only. The money is still owed and the transfer will be sent again; you don't need to do anything.</ResponseField>
+
+*/}
 
 ## Webhook Headers
 

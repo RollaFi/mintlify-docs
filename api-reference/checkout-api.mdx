@@ -83,6 +83,31 @@ Authorization: Bearer sk_live_your_secret_key
   Additional key-value pairs to attach to the transaction (e.g., order ID, cart ID)
 </ParamField>
 
+<ParamField body="split_code" type="string">
+  Share this payment with your subaccounts using a saved [split](/api-reference/splits). NGN only. Send this or `split`, not both.
+</ParamField>
+
+<ParamField body="split" type="object">
+  Share this payment with your subaccounts without saving a split first. NGN only. Send this or `split_code`, not both.
+
+  <Expandable title="properties">
+    <ParamField body="type" type="string" required>
+      `percentage` or `flat`
+    </ParamField>
+    <ParamField body="subaccounts" type="array" required>
+      Each subaccount's `subaccount` code and `share`. For `percentage`, a whole percentage; for `flat`, an amount in naira.
+    </ParamField>
+    <ParamField body="fee_bearer" type="string" default="merchant">
+      Who pays the fee: `merchant`, `proportional`, `subaccount` or `equal`
+    </ParamField>
+    <ParamField body="bearer_subaccount" type="string">
+      The fee-paying subaccount's code, when `fee_bearer` is `subaccount`
+    </ParamField>
+  </Expandable>
+</ParamField>
+
+See [Split Payments](/api-reference/initiate-payment#split-payments) for examples and the errors returned.
+
 ## Response
 
 <ResponseField name="success" type="boolean">
