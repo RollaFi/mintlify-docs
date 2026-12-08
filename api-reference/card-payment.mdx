@@ -83,6 +83,14 @@ Authorization: Bearer sk_live_your_secret_key
   Additional key-value pairs to attach to the transaction (e.g., order ID)
 </ParamField>
 
+<ParamField body="split_code" type="string">
+  Share this payment with your subaccounts using a saved [split](/api-reference/splits). NGN only. Send this or `split`, not both.
+</ParamField>
+
+<ParamField body="split" type="object">
+  Share this payment with your subaccounts without saving a split first. NGN only. Send this or `split_code`, not both. See [Split Payments](/api-reference/initiate-payment#split-payments) for its fields and an example.
+</ParamField>
+
 ### Card Parameters
 
 <ParamField body="card" type="object" required>
