@@ -65,6 +65,9 @@ Authorization: Bearer sk_live_your_secret_key
     <ParamField body="name" type="string">
       Customer's full name
     </ParamField>
+    <ParamField body="ip" type="string" required>
+      Your customer's public IP address, IPv4 or IPv6. Send the address your customer's browser or app connects to you from, not your server's. It is used for fraud checks and by the card processor.
+    </ParamField>
     <ParamField body="phone" type="string">
       Customer's phone number
     </ParamField>
@@ -177,6 +180,7 @@ curl -X POST "https://api.rollapay.com/transaction/initiate" \
     "channel": "card",
     "customer": {
       "email": "customer@example.com",
+      "ip": "102.89.23.45",
       "name": "John Doe",
       "phone": "08012345678"
     },
@@ -215,6 +219,7 @@ const response = await fetch('https://api.rollapay.com/transaction/initiate', {
     channel: 'card',
     customer: {
       email: 'customer@example.com',
+      ip: '102.89.23.45',
       name: 'John Doe',
       phone: '08012345678'
     },
@@ -258,6 +263,7 @@ response = requests.post(
         'channel': 'card',
         'customer': {
             'email': 'customer@example.com',
+            'ip': '102.89.23.45',
             'name': 'John Doe',
             'phone': '08012345678'
         },
@@ -297,6 +303,7 @@ $data = [
     'channel' => 'card',
     'customer' => [
         'email' => 'customer@example.com',
+        'ip' => '102.89.23.45',
         'name' => 'John Doe',
         'phone' => '08012345678'
     ],
@@ -401,6 +408,13 @@ $result = json_decode($response, true);
 {
   "success": false,
   "message": "card: Card details are required for card payments"
+}
+```
+
+```json 400 Missing Customer IP
+{
+  "success": false,
+  "message": "customer.ip: customer.ip is required for card payments — send your customer's IP address, not your server's"
 }
 ```
 

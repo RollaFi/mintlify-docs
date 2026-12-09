@@ -58,6 +58,7 @@ const response = await fetch(
       channel: 'card',
       customer: {
         email: 'customer@example.com',
+        ip: '102.89.23.45',
       },
       // ... other fields
     }),
@@ -81,7 +82,8 @@ response = requests.post(
         'currency': 'USD',
         'channel': 'card',
         'customer': {
-            'email': 'customer@example.com'
+            'email': 'customer@example.com',
+            'ip': '102.89.23.45'
         },
         # ... other fields
     }

@@ -42,6 +42,7 @@ curl -X POST "https://api.rollapay.com/transaction/initiate" \
     "channel": "card",
     "customer": {
       "email": "test@example.com",
+      "ip": "102.89.23.45",
       "name": "Test User"
     },
     "card": {
@@ -67,6 +68,7 @@ const response = await fetch('https://api.rollapay.com/transaction/initiate', {
     channel: 'card',
     customer: {
       email: 'test@example.com',
+      ip: '102.89.23.45',
       name: 'Test User'
     },
     card: {

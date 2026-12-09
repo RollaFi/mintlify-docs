@@ -78,6 +78,9 @@ These parameters are shared across all payment channels.
     <ParamField body="phone" type="string">
       Customer's phone number. Contact detail only — for mobile money, the wallet to debit goes in `mobileMoney.phone`.
     </ParamField>
+    <ParamField body="ip" type="string">
+      **Required when `channel` is `card`.** Your customer's public IP address, not your server's. Other channels ignore it.
+    </ParamField>
   </Expandable>
 </ParamField>
 
