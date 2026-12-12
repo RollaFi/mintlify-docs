@@ -1,0 +1,188 @@
+---
+title: 'Test POS'
+description: 'Build a POS integration with a test API key, before you have a terminal'
+---
+
+With a test secret key (`sk_test_*`) you can build and test a POS integration without a physical terminal. You play the customer, either from the **Test terminal** in your dashboard or through the sandbox API. You get the same responses and webhooks as live, but nothing reaches a real terminal and no money moves.
+
+<Note>
+  Available to businesses with POS enabled. Other businesses get `403` with code `POS_NOT_ENABLED`, in test mode as in live.
+</Note>
+
+There are two things to test:
+
+- **[Payment requests](#payment-requests)**: your system sends an amount to a terminal and waits for the customer to pay by card.
+- **[Payments taken on the terminal](#payments-taken-on-the-terminal)**: staff type the amount on the terminal themselves, and you are told when it is paid.
+
+## The test terminal
+
+In the dashboard, switch to test mode and open **POS → Test terminal**. Your business has its own test terminal, with:
+
+- a **test terminal ID** (for example `TEST9TU4`), shown beside the terminal with a Copy button. Use it as `terminal_id` when you send test payment requests.
+- a **test account number**, shown on the terminal screen. Customers "transfer" to it when you simulate a transfer.
+
+Both stay the same, so you can keep them in your test configuration.
+
+The screen works like a terminal:
+
+- **A request arrives:** within about 2 seconds of your API call, the screen shows **Incoming payment** with the amount and a countdown. Click **Accept payment**, or pick a reason and click **Decline**.
+- **Nothing waiting:** click **Simulate card payment** or **Simulate transfer**, enter an amount, then approve or decline it.
+
+Your recent test activity is listed beside it. Everything the test terminal does can also be done with the API calls below.
+
+## Payment requests
+
+<Steps>
+  <Step title="Send the request">
+    Call [Create a Payment Request](/api-reference/pos-payment-requests#create-a-payment-request) with your test key and your test terminal ID. Other terminal IDs are accepted too and show on the same test terminal, which helps if your system manages several terminals. The request is `pending`.
+  </Step>
+  <Step title="The customer pays, or doesn't">
+    Pay or decline it from the test terminal, or call the sandbox endpoints below. If you do neither, it expires.
+  </Step>
+  <Step title="You are notified">
+    You receive one webhook, exactly as in live: `payment.success`, `pos.payment_request.failed` or `pos.payment_request.expired`.
+  </Step>
+</Steps>
+
+| What you do | Final status | Webhook |
+|---|---|---|
+| Pay it | `paid` | `payment.success`, with your reference in `data.metadata.pos.requestReference` |
+| Decline it | `failed`, with the reason you chose | `pos.payment_request.failed` |
+| Nothing for 5 minutes | `expired` | `pos.payment_request.expired`, about a minute after `expires_at` |
+
+Unlike live, test requests don't block each other: several can wait on the same `terminal_id`. The test terminal shows the oldest first. In live, a second request to a terminal that already has one `pending` is refused with `409` and code `TERMINAL_BUSY`, so handle that case in your integration.
+
+### Pay a request
+
+```bash cURL
+curl -X POST "https://api.rollapay.com/sandbox/pos/payment-requests/order-1042/approve" \
+  -H "Authorization: Bearer sk_test_your_test_key"
+```
+
+Use the `reference` you sent when creating the request. The response is the request, now `paid`, with the test transaction in `transaction_reference`:
+
+```json 200
+{
+  "success": true,
+  "message": "Test payment request paid",
+  "data": {
+    "reference": "order-1042",
+    "terminal_id": "TEST9TU4",
+    "amount": 3500,
+    "currency": "NGN",
+    "status": "paid",
+    "failure_reason": null,
+    "transaction_reference": "POS_TEST_8F3A1C9D2E7B4A60",
+    "metadata": null,
+    "expires_at": "2026-12-12T11:44:37.000Z",
+    "completed_at": "2026-12-12T11:40:02.000Z",
+    "created_at": "2026-12-12T11:39:37.000Z"
+  }
+}
+```
+
+### Decline a request
+
+```bash cURL
+curl -X POST "https://api.rollapay.com/sandbox/pos/payment-requests/order-1042/decline" \
+  -H "Authorization: Bearer sk_test_your_test_key" \
+  -H "Content-Type: application/json" \
+  -d '{ "reason": "insufficient_funds" }'
+```
+
+<ParamField body="reason" type="string">
+  Why the payment failed. One of the [decline reasons](#decline-reasons); `declined` if you leave it out.
+</ParamField>
+
+The response is the request, now `failed`, with `failure_reason` set to the text for the reason you chose.
+
+## Payments taken on the terminal
+
+Staff can also type an amount on the terminal without a payment request, and customers can pay by transfer to the terminal's account. To simulate either, call `POST /sandbox/pos-payment`.
+
+```bash cURL
+curl -X POST "https://api.rollapay.com/sandbox/pos-payment" \
+  -H "Authorization: Bearer sk_test_your_test_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "amount": 2500,
+    "method": "card",
+    "outcome": "success"
+  }'
+```
+
+<ParamField header="Authorization" type="string" required>
+  `Bearer sk_test_...`. Live keys are refused.
+</ParamField>
+
+<ParamField body="terminal_id" type="string">
+  The terminal that took the payment: 4 to 30 letters or digits. Leave it out to use your test terminal.
+</ParamField>
+
+<ParamField body="amount" type="number" required>
+  Amount in naira, with at most two decimal places, up to 10,000,000.
+</ParamField>
+
+<ParamField body="method" type="string">
+  `card` (default) or `transfer`, for a customer paying by bank transfer to your test terminal's account.
+</ParamField>
+
+<ParamField body="outcome" type="string">
+  `success` (default) or `failed`. Only card payments can fail.
+</ParamField>
+
+<ParamField body="reason" type="string">
+  For a failed card payment: one of the [decline reasons](#decline-reasons); `declined` if you leave it out.
+</ParamField>
+
+A test transaction is recorded straight away, so the response already shows the result:
+
+```json 200
+{
+  "success": true,
+  "message": "Simulated POS payment",
+  "data": {
+    "reference": "POS_TEST_1B6E0D4F9A2C7E35",
+    "terminal_id": "TEST9TU4",
+    "amount": 2500,
+    "currency": "NGN",
+    "method": "card",
+    "status": "successful",
+    "failure_reason": null,
+    "created_at": "2026-12-12T11:52:10.000Z"
+  }
+}
+```
+
+A successful payment sends `payment.success` with `channel: "pos"` (or `bank_transfer` for a transfer) and the terminal in `data.metadata.pos.terminalId`. A declined card payment is recorded as `failed` and, as in live, sends no webhook.
+
+## Decline reasons
+
+| `reason` | `failure_reason` |
+|---|---|
+| `declined` | Declined by the card issuer |
+| `insufficient_funds` | Insufficient funds |
+| `incorrect_pin` | Incorrect PIN |
+| `cancelled` | Cancelled on the terminal |
+
+## Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `400` | `INVALID_TERMINAL` | `terminal_id` is not 4 to 30 letters or digits |
+| `400` | `INVALID_AMOUNT` | `amount` is not a positive number, has more than two decimal places, or is over 10,000,000 |
+| `400` | `INVALID_METHOD` | `method` is not `card` or `transfer` |
+| `400` | `INVALID_OUTCOME` | `outcome` is not `success` or `failed`, or you asked for a failed transfer |
+| `400` | `INVALID_REASON` | `reason` is not one of the decline reasons |
+| `403` | | You used a live key |
+| `403` | `POS_NOT_ENABLED` | POS is not enabled for your business |
+| `404` | `NOT_FOUND` | No test payment request with that reference |
+| `409` | `REQUEST_NOT_PENDING` | The request is already `paid`, `failed` or `expired` |
+
+## What's different from live
+
+- **No terminal.** Your test terminal ID works, and so does any other; it doesn't have to be assigned to you, and several requests can wait on it at once.
+- **Card only for requests.** Payment requests are paid by card, in test and in live. Transfers can only be simulated as payments taken on the terminal.
+- **No real money.** Test payments are never credited to a wallet or settled.
+- **Fixed payer.** Card payments come from `TEST CARDHOLDER`; transfers from `Sandbox Customer` at `Sandbox Bank`.
+- **Webhooks** go to your **test** webhook URL and are signed with your **test** webhook secret.

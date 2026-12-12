@@ -5,7 +5,7 @@ description: 'Send an amount to one of your POS terminals for the customer to pa
 
 ## Overview
 
-A POS payment request sends an amount from your system to one of your POS terminals. The terminal shows the amount, the customer inserts or taps their card, and you are told the outcome. Nobody types the amount on the terminal.
+A POS payment request sends an amount from your system to one of your POS terminals. The terminal shows the amount, the customer inserts or taps their card, and you are told the outcome. Nobody types the amount on the terminal. Payment requests are paid by card only for now.
 
 A request waits on the terminal for **5 minutes**. It then ends in exactly one of three ways:
 
@@ -31,7 +31,7 @@ Authorization: Bearer sk_live_your_secret_key
 
 ### Test mode
 
-Test keys never reach a terminal, and any `terminal_id` is accepted. A test request is marked `paid` about 5 seconds after you send it, a test transaction is recorded, and its `payment.success` webhook is sent to your test webhook URL.
+Test keys never reach a terminal. Use the test terminal ID shown in your dashboard under POS → Test terminal; any other `terminal_id` is accepted too. A test request waits, as a real one would, until you pay or decline it from the **Test terminal** in your dashboard (POS → Test terminal) or through the sandbox API. If you do neither, it expires after 5 minutes. See [Test POS](/api-reference/test-pos).
 
 ## Create a Payment Request
 
