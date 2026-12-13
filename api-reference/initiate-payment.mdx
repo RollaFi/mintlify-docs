@@ -73,7 +73,7 @@ These parameters are shared across all payment channels.
       Customer's email address
     </ParamField>
     <ParamField body="name" type="string">
-      Customer's full name
+      Customer's full name. Must not contain `<` or `>`.
     </ParamField>
     <ParamField body="phone" type="string">
       Customer's phone number. Contact detail only — for mobile money, the wallet to debit goes in `mobileMoney.phone`.

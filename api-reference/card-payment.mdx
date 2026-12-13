@@ -63,7 +63,7 @@ Authorization: Bearer sk_live_your_secret_key
       Customer's email address
     </ParamField>
     <ParamField body="name" type="string">
-      Customer's full name
+      Customer's full name. Must not contain `<` or `>`.
     </ParamField>
     <ParamField body="ip" type="string" required>
       Your customer's public IP address, IPv4 or IPv6. Send the address your customer's browser or app connects to you from, not your server's. It is used for fraud checks and by the card processor.

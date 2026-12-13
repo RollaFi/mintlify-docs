@@ -100,7 +100,7 @@ Authorization: Bearer sk_live_your_secret_key
       Customer's email address
     </ParamField>
     <ParamField body="name" type="string">
-      Customer's full name
+      Customer's full name. Must not contain `<` or `>`.
     </ParamField>
     <ParamField body="phone" type="string">
       Contact phone number. **Not used to debit the wallet** — put that in `mobileMoney.phone`. Max 20 characters.

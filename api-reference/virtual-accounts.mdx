@@ -34,11 +34,11 @@ A new account returns `201`. A customer can have several accounts, but each `ref
 </ParamField>
 
 <ParamField body="first_name" type="string" required>
-  Customer's first name
+  Customer's first name. Must not contain `<` or `>`.
 </ParamField>
 
 <ParamField body="last_name" type="string" required>
-  Customer's last name
+  Customer's last name. Must not contain `<` or `>`.
 </ParamField>
 
 <ParamField body="phone" type="string">
