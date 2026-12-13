@@ -16,7 +16,7 @@ There are two things to test:
 
 ## The test terminal
 
-In the dashboard, switch to test mode and open **POS → Test terminal**. Your business has its own test terminal, with:
+In the dashboard, switch to test mode, open **POS Terminals** and click **Test terminal**. Your business has its own test terminal, with:
 
 - a **test terminal ID** (for example `TEST9TU4`), shown beside the terminal with a Copy button. Use it as `terminal_id` when you send test payment requests.
 - a **test account number**, shown on the terminal screen. Customers "transfer" to it when you simulate a transfer.
@@ -29,6 +29,16 @@ The screen works like a terminal:
 - **Nothing waiting:** click **Simulate card payment** or **Simulate transfer**, enter an amount, then approve or decline it.
 
 Your recent test activity is listed beside it. Everything the test terminal does can also be done with the API calls below.
+
+### The POS Terminals page in test mode
+
+In test mode, **POS Terminals** shows only test data:
+
+- **Collected today**, **Payments today** and **Active terminals** count your test terminal and its test payments.
+- **My terminals** lists only your test terminal. Click it to open the test terminal.
+- **Payments** lists only test payments, with the same search and filters as live.
+
+Branches, branch staff and terminal requests are for real terminals, so they appear in live mode only. Switch back to live to see your real terminals and payments.
 
 ## Payment requests
 
