@@ -483,6 +483,17 @@ if ($result['success'] && $result['data']['status'] === 'successful') {
 ```
 </ResponseExample>
 
+## When a transaction is not found
+
+A `404` with code `TRANSACTION_NOT_FOUND` means we have no payment with that reference on your account. Nothing was charged under it. You can mark the transaction failed once you have checked that:
+
+1. **At least 2 minutes have passed** since you sent the payment request. A request that timed out on your side may still be reaching us.
+2. **The reference is right.** Use the same reference as the payment, and a secret key from the same account.
+
+<Warning>
+Only a `404` with this code means the transaction does not exist. After a timeout, a `401`, a `429` or any `5xx`, keep the transaction pending and check again later.
+</Warning>
+
 ## Transaction Statuses
 
 | Status | Description | Action |

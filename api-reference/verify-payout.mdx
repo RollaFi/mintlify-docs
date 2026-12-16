@@ -223,13 +223,27 @@ $result = json_decode($response, true);
 }
 ```
 
-```json 404 Not Found
+```json 404 Payout Not Found
 {
   "success": false,
+  "status": 404,
+  "code": "PAYOUT_NOT_FOUND",
   "message": "Payout not found"
 }
 ```
 </ResponseExample>
+
+## When a payout is not found
+
+A `404` with code `PAYOUT_NOT_FOUND` means we have no payout with that reference on your account. Nothing was debited from your wallet or sent to the recipient under it. You can mark the payout failed once you have checked that:
+
+1. **At least 2 minutes have passed** since you sent the initiate request. A request that timed out on your side may still be reaching us.
+2. **The reference is right.** Use the one you sent as `reference`, or the Rolla reference from the initiate response.
+3. **The key matches the payout.** A test key cannot find a live payout, and a live key cannot find a test one.
+
+<Warning>
+Only a `404` with this code means the payout does not exist. After a timeout, a `401`, a `429` or any `5xx`, keep the payout pending and check again later.
+</Warning>
 
 ## Payout Statuses
 

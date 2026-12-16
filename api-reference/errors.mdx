@@ -96,6 +96,8 @@ If we have no payment with that reference on your account, the response is `404`
 }
 ```
 
+[Verify Payout](/api-reference/verify-payout#when-a-payout-is-not-found) works the same way for payouts: the response is `404` with code `PAYOUT_NOT_FOUND`.
+
 ## Failure reasons
 
 `failure_reason` is set on every failed payment: in Verify Transaction, in the `PAYMENT_DECLINED` error, and as `failureReason` in webhooks. It is always one of these values.
