@@ -79,6 +79,21 @@ The split is fixed on the payment when the payment starts. Editing or deactivati
 
 A saved split's type can't be changed between `percentage` and `flat`. Deactivate it and create a new one.
 
+## POS Terminals
+
+Payments taken on one of your [POS terminals](/api-reference/pos-payment-requests) can be split too. There is nothing to send with each payment: the split is set on the terminal, and every payment on it is shared.
+
+A terminal takes one of two splits:
+
+- **A saved split.** The terminal uses your saved split as it stands. If you change its shares later, the terminal's next payments use the new shares.
+- **One subaccount and its percentage.** For example, `F5Q9K377E8QKSW` gets 20% of every payment on the terminal, and your business keeps 80%. You can choose who pays the fee: your business, or both by their share.
+
+We set a terminal's split when we assign the terminal to you, and can change or remove it later. Ask your account manager, and give them the saved split's code or the subaccount's code.
+
+If a subaccount gets 100%, your business keeps nothing, so the subaccount pays the fee.
+
+If a terminal's split can't be used for a payment, the whole payment comes to you. That happens when the split or one of its subaccounts has been deactivated, or the shares don't suit that amount. When you send an amount to a terminal with a [payment request](/api-reference/pos-payment-requests#errors), an amount the split doesn't suit is refused with `SPLIT_NOT_COVERED`, before the customer pays.
+
 ## When Subaccounts Are Paid
 
 Each subaccount's share of a day's payments is paid to its bank account by bank transfer on the **next business day**.

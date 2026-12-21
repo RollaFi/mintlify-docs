@@ -129,6 +129,7 @@ const { data } = await response.json();
 | `400`  | `INVALID_AMOUNT`       | `amount` is not a positive number with at most two decimals           |
 | `400`  | `INVALID_REFERENCE`    | `reference` is missing or has characters that are not allowed         |
 | `400`  | `INVALID_METADATA`     | `metadata` is not an object, or is too large                          |
+| `400`  | `SPLIT_NOT_COVERED`    | The terminal's [split](/split-payments#pos-terminals) doesn't suit this amount: the shares are worth more than the amount, or the share paying the fee is too small to cover it |
 | `403`  | `POS_NOT_ENABLED`      | POS is not enabled for your business                                  |
 | `404`  | `TERMINAL_NOT_FOUND`   | The terminal is not assigned to your business                         |
 | `409`  | `TERMINAL_NOT_ACTIVE`  | The terminal is suspended, faulty or retired                          |
